@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <title>GOC 2026 Check-In</title>
+
+  <!-- PWA Meta -->
+  <link rel="manifest" href="manifest.json"/>
+  <meta name="theme-color" content="#1A73E8"/>
+  <meta name="mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="GOC 2026"/>
+
+  <!-- Apple touch icons -->
+  <link rel="apple-touch-icon" href="icons/icon-152x152.png"/>
+  <link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192x192.png"/>
+
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background: #1A73E8;
+      font-family: -apple-system, Roboto, sans-serif;
+    }
+
+    /* ── Splash screen ── */
+    #splash {
+      position: fixed;
+      inset: 0;
+      background: #1A73E8;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      z-index: 10;
+      transition: opacity .4s ease;
+    }
+    #splash img {
+      width: 96px;
+      height: 96px;
+      border-radius: 22px;
+    }
+    #splash h1 {
+      color: white;
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: .5px;
+    }
+    #splash p {
+      color: rgba(255,255,255,.75);
+      font-size: 14px;
+    }
+    #splash .spin {
+      width: 32px; height: 32px;
+      border: 3px solid rgba(255,255,255,.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      margin-top: 8px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #splash.hide { opacity: 0; pointer-events: none; }
+
+    /* ── App iframe ── */
+    #frame {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: block;
+    }
+
+    /* ── Install banner ── */
+    #install-banner {
+      display: none;
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: #303134;
+      color: white;
+      padding: 14px 16px;
+      align-items: center;
+      gap: 12px;
+      z-index: 20;
+      box-shadow: 0 -2px 12px rgba(0,0,0,.3);
+    }
+    #install-banner img {
+      width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0;
+    }
+    #install-banner .ib-text { flex: 1; }
+    #install-banner .ib-text strong { display: block; font-size: 14px; }
+    #install-banner .ib-text span { font-size: 12px; color: rgba(255,255,255,.65); }
+    #install-banner button {
+      background: #1A73E8; color: white; border: none;
+      padding: 9px 18px; border-radius: 8px; font-size: 14px;
+      font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+    #install-banner .ib-close {
+      background: none; color: rgba(255,255,255,.6);
+      padding: 6px; border-radius: 50%; font-size: 18px; line-height: 1;
+    }
+    #install-banner.show { display: flex; }
+  </style>
+</head>
+<body>
+
+  <!-- Splash -->
+  <div id="splash">
+    <img src="icons/icon-192x192.png" alt="GOC"/>
+    <h1>GOC 2026</h1>
+    <p>Gathering of Champions</p>
+    <div class="spin"></div>
+  </div>
+
+  <!-- The actual app -->
+  <iframe
+    id="frame"
+    src="https://script.google.com/macros/s/AKfycbzAE67crSn2mjkZBDa_5nhRJaHH_-BLmdZ_Hg3yLYqW1YXcDSaCHnG2tpERKZoyYfjy/exec"
+    allow="camera; microphone"
+    loading="eager"
+  ></iframe>
+
+  <!-- Install nudge banner -->
+  <div id="install-banner">
+    <img src="icons/icon-192x192.png" alt="GOC"/>
+    <div class="ib-text">
+      <strong>Install GOC 2026</strong>
+      <span>Add to your home screen for quick access</span>
+    </div>
+    <button id="install-btn">Install</button>
+    <button class="ib-close" id="install-close">✕</button>
+  </div>
+
+  <script>
+    // ── Register service worker ───────────────────────────────
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(function(e) {
+        console.warn("SW registration failed:", e);
+      });
+    }
+
+    // ── Hide splash when iframe loads ─────────────────────────
+    var frame   = document.getElementById("frame");
+    var splash  = document.getElementById("splash");
+
+    frame.addEventListener("load", function() {
+      splash.classList.add("hide");
+      setTimeout(function() { splash.style.display = "none"; }, 450);
+    });
+
+    // Fallback: hide splash after 6s no matter what
+    setTimeout(function() {
+      splash.classList.add("hide");
+      setTimeout(function() { splash.style.display = "none"; }, 450);
+    }, 6000);
+
+    // ── PWA Install prompt (Android/Chrome) ───────────────────
+    var deferredPrompt = null;
+    var banner         = document.getElementById("install-banner");
+    var installBtn     = document.getElementById("install-btn");
+    var closeBtn       = document.getElementById("install-close");
+
+    window.addEventListener("beforeinstallprompt", function(e) {
+      e.preventDefault();
+      deferredPrompt = e;
+      // Show banner after a short delay so it doesn't feel intrusive
+      setTimeout(function() { banner.classList.add("show"); }, 3000);
+    });
+
+    installBtn.addEventListener("click", function() {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then(function() {
+        deferredPrompt = null;
+        banner.classList.remove("show");
+      });
+    });
+
+    closeBtn.addEventListener("click", function() {
+      banner.classList.remove("show");
+    });
+
+    window.addEventListener("appinstalled", function() {
+      banner.classList.remove("show");
+      deferredPrompt = null;
+    });
+  </script>
+</body>
+</html>
